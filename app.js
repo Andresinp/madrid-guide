@@ -70,12 +70,20 @@
       map.on('load', function () {
         var fc = { type: 'FeatureCollection', features: opt.areas.map(function (a) {
           var ring = a.shape.map(function (ll) { return [ll[1], ll[0]]; }); ring.push(ring[0]);
-          return { type: 'Feature', properties: { col: PASTEL[a.z] || a.col }, geometry: { type: 'Polygon', coordinates: [ring] } };
+          return { type: 'Feature', properties: { col: a.fill || PASTEL[a.z] || a.col }, geometry: { type: 'Polygon', coordinates: [ring] } };
         }) };
         map.addSource('areas', { type: 'geojson', data: fc });
         var first = (map.getStyle().layers.find(function (l) { return l.type === 'symbol'; }) || {}).id;   // under street names
         map.addLayer({ id: 'area-fill', type: 'fill', source: 'areas', paint: { 'fill-color': ['get', 'col'], 'fill-opacity': 0.5 } }, first);
         map.addLayer({ id: 'area-line', type: 'line', source: 'areas', paint: { 'line-color': '#ffffff', 'line-width': 2 } }, first);
+        var names = opt.areas.filter(function (a) { return a.label && a.lab; });   // picture labels, only where an outline has one
+        if (names.length) {
+          map.addSource('area-names', { type: 'geojson', data: { type: 'FeatureCollection', features: names.map(function (a) {
+            return { type: 'Feature', properties: { t: a.label }, geometry: { type: 'Point', coordinates: [a.lab[1], a.lab[0]] } };
+          }) } });
+          map.addLayer({ id: 'area-names', type: 'symbol', source: 'area-names', layout: { 'text-field': ['get', 't'], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-max-width': 7, 'text-allow-overlap': false },
+            paint: { 'text-color': '#4a4238', 'text-halo-color': 'rgba(255,255,255,.85)', 'text-halo-width': 1.5 } });
+        }
       });
     }
 
